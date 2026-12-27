@@ -1,61 +1,48 @@
-<!doctype html>
-<html lang="en">
-<head>
+<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171329"><link rel="manifest" href="./manifest.json">
 <title>Study Tracker</title>
 <style>
-:root{--bg:#101018;--panel:#1b1730;--purple:#a855f7;--text:#f8f7ff;--muted:#b9b2c9}
-*{box-sizing:border-box}body{margin:0;padding:16px;background:linear-gradient(145deg,#100d1b,#171329);color:var(--text);font:16px system-ui,sans-serif}main{max-width:900px;margin:auto}.hero{text-align:center;padding:15px 5px}.hero h1{font-size:clamp(25px,6vw,40px);margin:0}.hero p,.hint{color:var(--muted)}.panel,.stat{background:var(--panel);border:1px solid #6332a0;border-radius:16px;padding:14px;margin:12px 0}.controls,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat small{color:var(--muted)}.big{font-size:clamp(21px,5vw,30px);font-weight:800;color:#d8a5ff}.control label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}.control select{width:100%;padding:11px;border-radius:9px;background:#29213d;color:white;border:1px solid #7950a8;font-size:16px}.chart{height:250px;display:flex;align-items:stretch;gap:4px;border-bottom:1px solid #9584aa;padding:12px 2px 0;overflow-x:auto}.barwrap{min-width:15px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.bar{width:100%;max-width:25px;background:linear-gradient(#d946ef,#7e22ce);border-radius:5px 5px 0 0;min-height:2px}.barlabel{font-size:10px;color:var(--muted)}.days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.day{background:#211b38;border:1px solid #49316a;border-radius:12px;padding:10px}.daytop{display:flex;justify-content:space-between;gap:5px;margin-bottom:7px}.daytop output{color:#d8a5ff;font-weight:700}.day input{width:100%;accent-color:#a855f7}.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions button{padding:10px 13px;border-radius:10px;border:1px solid #8b5cf6;background:#6b21a8;color:white;font-weight:700}.actions .secondary{background:transparent;color:#e9d5ff}@media(min-width:650px){.days{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style></head>
-<body><main>
-<header class="hero"><h1>STUDY TRACKER</h1><p>Track your study hours month by month.</p></header>
-<section class="panel">
- <div class="controls">
-  <div class="control"><label for="month">Select month</label><select id="month"></select></div>
-  <div class="control"><label for="year">Select year</label><select id="year"></select></div>
- </div>
- <p class="hint" id="monthInfo"></p>
-</section>
-<section class="stats">
- <div class="stat"><small>Total hours</small><div class="big" id="total">0h</div></div>
- <div class="stat"><small>Days studied</small><div class="big" id="done">0/0</div></div>
- <div class="stat"><small>Monthly goal</small><div class="big" id="percent">0%</div></div>
-</section>
-<section class="panel"><h2>Study progress graph</h2><div class="chart" id="chart"></div><p class="hint">Each bar shows your hours for that day. Maximum 12 hours/day.</p></section>
-<section class="panel"><h2 id="entryTitle">Daily study hours</h2><div class="days" id="days"></div>
-<div class="actions"><button class="secondary" id="reset">Reset this month</button><button id="csv">Download monthly CSV</button></div>
-<p class="hint">Your entries are saved on this device separately for each month.</p></section>
-</main>
-<script>
-const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const monthSel=document.getElementById('month'),yearSel=document.getElementById('year');
-const now=new Date();for(let i=0;i<12;i++){let o=document.createElement('option');o.value=i;o.textContent=monthNames[i];monthSel.append(o)}
-for(let y=now.getFullYear()-2;y<=now.getFullYear()+5;y++){let o=document.createElement('option');o.value=y;o.textContent=y;yearSel.append(o)}
-monthSel.value=now.getMonth();yearSel.value=now.getFullYear();
-let vals=[];
-const key=()=>`study-hours-${yearSel.value}-${String(Number(monthSel.value)+1).padStart(2,'0')}`;
-const countDays=()=>new Date(Number(yearSel.value),Number(monthSel.value)+1,0).getDate();
-function load(){let n=countDays();try{let x=JSON.parse(localStorage.getItem(key()));vals=Array.from({length:n},(_,i)=>Math.max(0,Math.min(12,Number(x?.[i])||0)))}catch(e){vals=Array(n).fill(0)}render()}
-function save(){localStorage.setItem(key(),JSON.stringify(vals))}
-function render(){
- const n=countDays();document.getElementById('monthInfo').textContent=`${monthNames[Number(monthSel.value)]} ${yearSel.value} has ${n} days.`;
- document.getElementById('entryTitle').textContent=`${monthNames[Number(monthSel.value)]} — daily study hours`;
- const days=document.getElementById('days'),chart=document.getElementById('chart');days.innerHTML='';chart.innerHTML='';
- vals.forEach((v,i)=>{
-  let card=document.createElement('label');card.className='day';let top=document.createElement('div');top.className='daytop';
-  let name=document.createElement('strong');name.textContent='Day '+(i+1);let output=document.createElement('output');output.textContent=v+'h';top.append(name,output);
-  let input=document.createElement('input');input.type='range';input.min=0;input.max=12;input.step=1;input.value=v;input.setAttribute('aria-label',`Study hours for day ${i+1}`);
-  input.addEventListener('input',()=>{vals[i]=Number(input.value);save();render()});
-  let scale=document.createElement('div');scale.className='scale';scale.innerHTML='<span>0h</span><span>12h</span>';card.append(top,input,scale);days.append(card);
-  let wrap=document.createElement('div');wrap.className='barwrap';let bar=document.createElement('div');bar.className='bar';bar.style.height=(v/12*190+2)+'px';bar.title=`Day ${i+1}: ${v} hours`;let label=document.createElement('div');label.className='barlabel';label.textContent=i+1;wrap.append(bar,label);chart.append(wrap);
- });
- let total=vals.reduce((a,b)=>a+b,0),done=vals.filter(v=>v>0).length;
- document.getElementById('total').textContent=total+'h';document.getElementById('done').textContent=`${done}/${n}`;document.getElementById('percent').textContent=Math.round(total/(n*12)*100)+'%';
-}
-monthSel.addEventListener('change',load);yearSel.addEventListener('change',load);
-document.getElementById('reset').onclick=()=>{if(confirm('Reset this month only?')){vals=Array(countDays()).fill(0);save();render()}};
-document.getElementById('csv').onclick=()=>{let rows=['Day,Study hours',...vals.map((v,i)=>`Day ${i+1},${v}`)];let blob=new Blob([rows.join('\n')],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`study-${yearSel.value}-${String(Number(monthSel.value)+1).padStart(2,'0')}.csv`;a.click();URL.revokeObjectURL(a.href)};
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-load();
+:root{--panel:#1b1730;--purple:#a855f7;--text:#f8f7ff;--muted:#b9b2c9}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:linear-gradient(145deg,#100d1b,#171329);color:var(--text);font:16px system-ui,sans-serif}main{max-width:920px;margin:auto}.hero{text-align:center;padding:15px 5px}.hero h1{font-size:clamp(25px,6vw,40px);margin:0}.hero p,.hint{color:var(--muted)}.panel,.stat{background:var(--panel);border:1px solid #6332a0;border-radius:16px;padding:14px;margin:12px 0}
+.controls,.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stat small{color:var(--muted)}.big{font-size:clamp(20px,5vw,29px);font-weight:800;color:#d8a5ff}
+.control label,.goal label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}select,input[type=number]{width:100%;padding:11px;border-radius:9px;background:#29213d;color:white;border:1px solid #7950a8;font-size:16px}
+.chart{height:250px;display:flex;align-items:stretch;gap:4px;border-bottom:1px solid #9584aa;padding:12px 2px 0;overflow-x:auto}.barwrap{min-width:15px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.bar{width:100%;max-width:25px;background:linear-gradient(#d946ef,#7e22ce);border-radius:5px 5px 0 0;min-height:2px}.barlabel{font-size:10px;color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.day{background:#211b38;border:1px solid #49316a;border-radius:12px;padding:10px}.daytop{display:flex;justify-content:space-between;gap:5px;margin-bottom:7px}.daytop output{color:#d8a5ff;font-weight:700}.day input[type=range]{width:100%;accent-color:#a855f7}.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.daygoal{font-size:11px;color:var(--muted);margin-top:5px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{padding:10px 13px;border-radius:10px;border:1px solid #8b5cf6;background:#6b21a8;color:white;font-weight:700}.secondary{background:transparent;color:#e9d5ff}.goalprogress{height:9px;background:#39304d;border-radius:99px;overflow:hidden;margin-top:7px}.goalprogress span{display:block;height:100%;background:#a855f7}
+@media(min-width:650px){.days{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body><main>
+<header class="hero"><h1>STUDY TRACKER</h1><p>Set daily and monthly goals, track your hours, and revisit previous months.</p></header>
+<section class="panel"><div class="controls">
+<div class="control"><label for="month">Select month</label><select id="month"></select></div>
+<div class="control"><label for="year">Select year</label><select id="year"></select></div></div>
+<p class="hint" id="monthInfo"></p>
+<div class="goals"><div class="goal"><label for="dailyGoal">Daily goal (hours)</label><input id="dailyGoal" type="number" min="1" max="18" step="1" value="6"></div>
+<div class="goal"><label for="monthlyGoal">Monthly goal (hours)</label><input id="monthlyGoal" type="number" min="1" max="558" step="1" value="180"></div></div>
+<p class="hint">Daily maximum: 18 hours. Goals are saved separately for each month.</p></section>
+<section class="stats"><div class="stat"><small>Total hours</small><div class="big" id="total">0h</div></div><div class="stat"><small>Days studied</small><div class="big" id="done">0/0</div></div><div class="stat"><small>Monthly goal progress</small><div class="big" id="percent">0%</div></div></section>
+<section class="panel"><h2>Monthly goal progress</h2><div class="goalprogress"><span id="monthlyBar" style="width:0%"></span></div><p class="hint" id="goalText">0 of 180 hours</p></section>
+<section class="panel"><h2>Study progress graph</h2><div class="chart" id="chart"></div><p class="hint">Each bar shows study hours for that day. Maximum 18 hours/day.</p></section>
+<section class="panel"><h2 id="entryTitle">Daily study hours</h2><div class="days" id="days"></div><div class="actions"><button class="secondary" id="reset">Reset this month</button><button id="csv">Download monthly CSV</button></div><p class="hint">Entries and goals are saved on this device separately for each month. Select a previous month and year to view its saved data.</p></section>
+</main><script>
+const names=['January','February','March','April','May','June','July','August','September','October','November','December'],m=document.getElementById('month'),y=document.getElementById('year'),now=new Date();
+names.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.textContent=n;m.append(o)});
+for(let yr=now.getFullYear()-5;yr<=now.getFullYear()+5;yr++){let o=document.createElement('option');o.value=yr;o.textContent=yr;y.append(o)}
+m.value=now.getMonth();y.value=now.getFullYear();let vals=[],daily=6,monthly=180;
+const key=()=>`study-hours-${y.value}-${String(+m.value+1).padStart(2,'0')}`,gkey=()=>`study-goals-${y.value}-${String(+m.value+1).padStart(2,'0')}`,daysInMonth=()=>new Date(+y.value,+m.value+1,0).getDate();
+function load(){let n=daysInMonth();try{let a=JSON.parse(localStorage.getItem(key()));vals=Array.from({length:n},(_,i)=>Math.max(0,Math.min(18,Number(a?.[i])||0)))}catch(e){vals=Array(n).fill(0)}
+try{let g=JSON.parse(localStorage.getItem(gkey()));daily=Math.max(1,Math.min(18,Number(g?.daily)||6));monthly=Math.max(1,Math.min(n*18,Number(g?.monthly)||180))}catch(e){daily=6;monthly=180}
+document.getElementById('dailyGoal').value=daily;document.getElementById('monthlyGoal').value=monthly;render()}
+function saveGoals(){daily=Math.max(1,Math.min(18,Number(document.getElementById('dailyGoal').value)||1));monthly=Math.max(1,Math.min(daysInMonth()*18,Number(document.getElementById('monthlyGoal').value)||1));document.getElementById('dailyGoal').value=daily;document.getElementById('monthlyGoal').value=monthly;localStorage.setItem(gkey(),JSON.stringify({daily,monthly}));render()}
+function render(){let n=daysInMonth();document.getElementById('monthInfo').textContent=`${names[+m.value]} ${y.value} has ${n} days.`;document.getElementById('entryTitle').textContent=`${names[+m.value]} — daily study hours`;
+let list=document.getElementById('days'),chart=document.getElementById('chart');list.innerHTML='';chart.innerHTML='';
+vals.forEach((v,i)=>{let card=document.createElement('div');card.className='day';let top=document.createElement('div');top.className='daytop';let title=document.createElement('strong');title.textContent='Day '+(i+1);let out=document.createElement('output');out.textContent=v+'h';top.append(title,out);
+let inp=document.createElement('input');inp.type='range';inp.min=0;inp.max=18;inp.step=1;inp.value=v;inp.setAttribute('aria-label',`Study hours for day ${i+1}`);inp.addEventListener('input',()=>{vals[i]=+inp.value;localStorage.setItem(key(),JSON.stringify(vals));render()});
+let scale=document.createElement('div');scale.className='scale';scale.innerHTML='<span>0h</span><span>18h</span>';let note=document.createElement('div');note.className='daygoal';note.textContent=v>=daily?'Daily goal reached':`${daily-v}h to daily goal`;card.append(top,inp,scale,note);list.append(card);
+let wrap=document.createElement('div');wrap.className='barwrap';let bar=document.createElement('div');bar.className='bar';bar.style.height=(v/18*190+2)+'px';bar.title=`Day ${i+1}: ${v} hours`;let label=document.createElement('div');label.className='barlabel';label.textContent=i+1;wrap.append(bar,label);chart.append(wrap)});
+let total=vals.reduce((a,b)=>a+b,0),done=vals.filter(v=>v>0).length,pct=Math.min(100,Math.round(total/monthly*100));document.getElementById('total').textContent=total+'h';document.getElementById('done').textContent=`${done}/${n}`;document.getElementById('percent').textContent=pct+'%';document.getElementById('monthlyBar').style.width=pct+'%';document.getElementById('goalText').textContent=`${total} of ${monthly} hours`}
+m.addEventListener('change',load);y.addEventListener('change',load);document.getElementById('dailyGoal').addEventListener('change',saveGoals);document.getElementById('monthlyGoal').addEventListener('change',saveGoals);
+document.getElementById('reset').onclick=()=>{if(confirm('Reset study hours for this month only?')){vals=Array(daysInMonth()).fill(0);localStorage.setItem(key(),JSON.stringify(vals));render()}};
+document.getElementById('csv').onclick=()=>{let rows=['Day,Study hours',...vals.map((v,i)=>`Day ${i+1},${v}`)],blob=new Blob([rows.join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`study-${y.value}-${String(+m.value+1).padStart(2,'0')}.csv`;a.click();URL.revokeObjectURL(a.href)};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));load();
 </script></body></html>
